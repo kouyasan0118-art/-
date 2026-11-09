@@ -1,0 +1,981 @@
+--[[
+    テーマバトル - 日本語  Auto Answer Script
+    Koya Douhu V1 Style - Obsidian UI
+    Keyless | No Chat | Auto Match | Fast Answer
+    PlaceId: 139995427308247
+]]
+
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/deividcomsono/Obsidian/refs/heads/main/Library.lua"))()
+local ThemeManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/deividcomsono/Obsidian/refs/heads/main/addons/ThemeManager.lua"))()
+local SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/deividcomsono/Obsidian/refs/heads/main/addons/SaveManager.lua"))()
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+local Root = Character:WaitForChild("HumanoidRootPart")
+
+LocalPlayer.CharacterAdded:Connect(function(c)
+    Character = c
+    Humanoid = c:WaitForChild("Humanoid")
+    Root = c:WaitForChild("HumanoidRootPart")
+end)
+
+-- ===================== 超大量単語リスト =====================
+local WordLists = {
+    ["動物"] = {
+        "犬","猫","うさぎ","ハムスター","パンダ","コアラ","キリン","ゾウ","ライオン","トラ","チーター","ヒョウ","クマ","シロクマ","ペンギン",
+        "イルカ","クジラ","サメ","金魚","メダカ","インコ","オウム","スズメ","カラス","ハト","ワシ","タカ","フクロウ","ヘビ","トカゲ",
+        "カメ","ワニ","カエル","イモリ","トンボ","チョウ","カブトムシ","クワガタ","バッタ","アリ","ハチ","クモ","サソリ","カニ","エビ",
+        "イカ","タコ","クラゲ","ヒトデ","サンゴ","馬","牛","豚","羊","ヤギ","ニワトリ","アヒル","ガチョウ","鹿","イノシシ",
+        "キツネ","タヌキ","リス","モグラ","ネズミ","モルモット","フェレット","チンチラ","カピバラ","ナマケモノ","カワウソ","アザラシ","アシカ","セイウチ","レッサーパンダ",
+        "フェネック","アルパカ","ラマ","ラクダ","サイ","カバ","シマウマ","バッファロー","ゴリラ","チンパンジー","オランウータン","テナガザル","ヒヒ","キツネザル","ミーアキャット",
+        "ハリネズミ","モモンガ","シマリス","プレーリードッグ","ビーバー","スカンク","アナグマ","イタチ","テン","オコジョ","ヤマアラシ","アルマジロ","ハリモグラ","カモノハシ","カンガルー",
+        "ワラビー","ディンゴ","エミュー","ダチョウ","キウイ","フラミンゴ","ペリカン","カモメ","ウミウ","アホウドリ","キジ","ヤマドリ","ウズラ","クジャク","ツル",
+        "コウノトリ","サギ","カワセミ","キツツキ","ウグイス","メジロ","ヒヨドリ","ムクドリ","ツバメ","セキセイインコ","オカメインコ","ブンチョウ","カナリア","文鳥","鳩",
+        "鷹","鳶","カモ","ガチョウ","白鳥","黒鳥","鴨","雉","鶉","孔雀","狼","狐","狸","貂","熊"
+    },
+    ["食べ物"] = {
+        "ご飯","パン","ラーメン","うどん","そば","カレー","寿司","刺身","天ぷら","とんかつ","唐揚げ","焼肉","すき焼き","しゃぶしゃぶ","お好み焼き",
+        "たこ焼き","餃子","炒飯","親子丼","牛丼","カツ丼","天丼","ハンバーガー","ピザ","スパゲッティ","グラタン","オムライス","コロッケ","ハンバーグ","ステーキ",
+        "サラダ","味噌汁","スープ","おでん","鍋","キムチ","漬物","納豆","豆腐","卵","りんご","みかん","バナナ","いちご","ぶどう",
+        "桃","梨","スイカ","メロン","パイナップル","ケーキ","プリン","アイスクリーム","チョコレート","クッキー","ドーナツ","クレープ","パフェ","ゼリー","和菓子",
+        "おにぎり","サンドイッチ","トースト","ベーグル","クロワッサン","パンケーキ","フレンチトースト","シリアル","オートミール","ヨーグルト","チャーハン","麻婆豆腐","青椒肉絲","回鍋肉","焼売",
+        "春巻き","小籠包","担々麺","刀削麺","パスタ","ラザニア","リゾット","ドリア","ホットドッグ","タコス","ケバブ","オムレツ","とろろ","冷奴","湯豆腐",
+        "肉じゃが","煮物","焼き魚","幕の内弁当","カステラ","たい焼き","大判焼き","どら焼き","羊羹","大福","団子","みたらし","あんみつ","モンブラン","ティラミス",
+        "チーズケーキ","ショートケーキ","ロールケーキ","マカロン","エクレア","シュークリーム","ワッフル","カヌレ","焼きそば","ナポリタン","ペペロンチーノ","カルボナーラ","明太子パスタ","和風パスタ","豚の角煮",
+        "肉まん","あんまん","ピザまん","カレーまん","シューマイ","ワンタン","唐揚げ定食","とんかつ定食","ハンバーグ定食","鮭定食","鯖定食","アジフライ","エビフライ","カキフライ","カレーライス",
+        "ハヤシライス","オムカレー","カツカレー","親子カレー","ビーフカレー","チキンカレー","野菜カレー","キーマカレー","グリーンカレー","タイカレー","スープカレー","親子煮","冷やし中華","つけ麺","油そば"
+    },
+    ["アニメ"] = {
+        "ナルト","ワンピース","ドラゴンボール","進撃の巨人","鬼滅の刃","呪術廻戦","僕のヒーローアカデミア","スパイファミリー","チェンソーマン","東京リベンジャーズ",
+        "名探偵コナン","ドラえもん","クレヨンしんちゃん","サザエさん","ポケットモンスター","デジモン","遊戯王","BLEACH","銀魂","黒子のバスケ",
+        "ハイキュー","スラムダンク","テニスの王子様","ダイヤのA","青の祓魔師","鋼の錬金術師","コードギアス","エヴァ","新世紀エヴァンゲリオン","セーラームーン",
+        "カードキャプターさくら","魔法少女まどかマギカ","リゼロ","このすば","オーバーロード","ソードアートオンライン","ノーゲームノーライフ","暗殺教室","君の名は","天気の子",
+        "千と千尋の神隠し","となりのトトロ","魔女の宅急便","もののけ姫","ハウルの動く城","崖の上のポニョ","風の谷のナウシカ","天空の城ラピュタ","火垂るの墓","ジョジョの奇妙な冒険",
+        "ハンターハンター","幽遊白書","るろうに剣心","犬夜叉","フェアリーテイル","七つの大罪","約束のネバーランド","デスノート","バクマン","BORUTO",
+        "推しの子","ブルーロック","アオアシ","ダンダダン","薬屋のひとりごと","葬送のフリーレン","ぼっち・ざ・ろっく","リコリス・リコイル","ゆるキャン","チェンソーマン",
+        "SPY×FAMILY","呪術廻戦0","劇場版鬼滅の刃","劇場版呪術廻戦","ジブリ","新海誠","細田守","今敏","押井守","宮崎駿",
+        "高畑勲","庵野秀明","富野由悠季","尾田栄一郎","岸本斉史","鳥山明","藤本タツキ","芥見下々","吾峠呼世晴","堀越耕平",
+        "遠藤達哉","赤坂アカ","横槍メンゴ","ゴールデンカムイ","進撃の巨人最終章","鬼滅の刃遊郭編","呪術廻戦渋谷事変","ワンピースワノ国","ナルト疾風伝","ブリーチ千年血戦篇"
+    },
+    ["国"] = {
+        "日本","アメリカ","中国","韓国","イギリス","フランス","ドイツ","イタリア","スペイン","ロシア",
+        "カナダ","オーストラリア","ブラジル","メキシコ","インド","タイ","ベトナム","インドネシア","フィリピン","マレーシア",
+        "シンガポール","台湾","香港","北朝鮮","モンゴル","ネパール","パキスタン","イラン","イラク","サウジアラビア",
+        "エジプト","南アフリカ","ナイジェリア","ケニア","モロッコ","トルコ","ギリシャ","ポルトガル","オランダ","ベルギー",
+        "スイス","オーストリア","スウェーデン","ノルウェー","デンマーク","フィンランド","ポーランド","チェコ","ハンガリー","ルーマニア",
+        "アルゼンチン","チリ","ペルー","コロンビア","ベネズエラ","キューバ","ジャマイカ","ニュージーランド","アイスランド","アイルランド",
+        "ウクライナ","ベラルーシ","カザフスタン","ウズベキスタン","ジョージア","アルメニア","アゼルバイジャン","イスラエル","ヨルダン","レバノン",
+        "シリア","イエメン","オマーン","カタール","バーレーン","クウェート","アラブ首長国連邦","スリランカ","バングラデシュ","ミャンマー",
+        "カンボジア","ラオス","ブルネイ","東ティモール","パプアニューギニア","フィジー","トンガ","サモア","モルディブ","ブータン",
+        "アフガニスタン","タジキスタン","キルギス","トルクメニスタン","モルドバ","リトアニア","ラトビア","エストニア","スロバキア","スロベニア"
+    },
+    ["チェーンストア"] = {
+        "セブンイレブン","ファミマ","ファミリーマート","ローソン","ミニストップ","デイリーヤマザキ","イオン","イトーヨーカドー","西友","ライフ",
+        "ドンキホーテ","マツモトキヨシ","ウエルシア","スギ薬局","ツルハドラッグ","サンドラッグ","コスモス","カインズ","コーナン","ホームセンター",
+        "ユニクロ","GU","しまむら","西松屋","無印良品","ニトリ","IKEA","スターバックス","ドトール","タリーズ",
+        "マクドナルド","モスバーガー","バーガーキング","ケンタッキー","すき家","吉野家","松屋","なか卯","ココイチ","ガスト",
+        "サイゼリヤ","デニーズ","ロイヤルホスト","びっくりドンキー","丸亀製麺","はなまるうどん","リンガーハット","スシロー","くら寿司","はま寿司",
+        "かっぱ寿司","やよい軒","大戸屋","ヴィレッジヴァンガード","TSUTAYA","ゲオ","ブックオフ","ハードオフ","セカンドストリート","オフハウス",
+        "ダイソー","セリア","キャンドゥ","ワッツ","3コインズ","ロフト","東急ハンズ","ハンズ","ヨドバシカメラ","ビックカメラ",
+        "ヤマダ電機","エディオン","ケーズデンキ","ノジマ","コジマ","アニメイト","メルカリ","楽天","アマゾン","イオンモール",
+        "コストコ","オーケー","ベルク","ヤオコー","サミット","マルエツ","いなげや","オオゼキ","成城石井","クイーンズ伊勢丹",
+        "ローソンストア100","ポプラ","セイコーマート","ニューデイズ","キヨスク","ベルマート","ハートイン","アンスリー","デイリーヤマザキ","ミニストップ"
+    },
+    ["流行語"] = {
+        "エモい","ヤバい","マジで","草","ワロタ","バズる","炎上","推し","担落ち","尊い",
+        "沼る","チルい","タイパ","コスパ","ワンチャン","ギリ","それな","わかる","あるある","詰んだ",
+        "勝ち確","負け確","無双","神回","神ゲー","クソゲー","推し活","オタ活","リア充","非リア",
+        "陰キャ","陽キャ","コミュ障","メンヘラ","パリピ","マイルドヤンキー","DQN","ギャル","量産型","個性派",
+        "VTuber","配信者","切り抜き","スパチャ","課金","ガチャ","天井","廃課金","微課金","無課金",
+        "リセマラ","排出率","確定演出","完凸","凸る","凸待ち","凸報告","イキる","マウント","マウント取る",
+        "わかるみ","あるあるすぎ","尊死","激アツ","激辛","激甘","激渋","激安","激高","タイパ最強",
+        "コスパ最強","ワンチャンある","ギリセーフ","ギリアウト","詰み","勝ち筋","負け筋","無双状態","神展開","神対応",
+        "クソリプ","クソゲー","神ゲー","神絵師","神回","神展開","尊い","尊死","沼","沼落ち",
+        "推し","推せる","推せ推せ","担","担落ち","担降り","オタ","オタ活","推し活","遠征"
+    },
+    ["ゲーム"] = {
+        "マインクラフト","フォートナイト","エーペックス","Valorant","リーグオブレジェンド","オーバーウォッチ","スプラトゥーン","どうぶつの森","ポケットモンスター","ゼルダの伝説",
+        "マリオカート","スーパーマリオ","カービィ","スマブラ","モンスト","パズドラ","原神","崩壊スターレイル","ゼンレスゾーンゼロ","ブルーアーカイブ",
+        "ウマ娘","アズールレーン","艦隊これくしょん","FGO","プリコネ","デレステ","バンドリ","プロセカ","ツイステ","あんスタ",
+        "Roblox","Among Us","Fall Guys","Genshin","Honkai","ニケ","アークナイツ","エピックセブン","サマナーズウォー","ストリートファイター",
+        "鉄拳","格闘ゲーム","FPS","TPS","MOBA","RPG","MMORPG","ソシャゲ","ガチャゲー","オープンワールド",
+        "エルデンリング","ダークソウル","ブラッドボーン","セキロ","モンスターハンター","バイオハザード","メタルギア","ファイナルファンタジー","ドラゴンクエスト","ペルソナ",
+        "スプラトゥーン3","あつまれどうぶつの森","ポケモンSV","ゼルダティアーズ","マリオワンダー","カービィディスカバリー","スマブラSP","モンハンワイルズ","原神","スタレ",
+        "APEX","ヴァロラント","LoL","OW2","スプラ","あつ森","ポケモン","ゼルダ","マリカ","スマブ",
+        "モンハン","バイオ","MGS","FF","DQ","ペルソナ","グラブル","パズドラ","モンスト","プロセカ"
+    },
+    ["飲み物"] = {
+        "水","お茶","緑茶","紅茶","麦茶","ほうじ茶","ジャスミン茶","ウーロン茶","コーヒー","カフェラテ",
+        "カプチーノ","エスプレッソ","アメリカン","ミルクティー","フルーツティー","ジュース","オレンジジュース","リンゴジュース","ぶどうジュース","パイナップルジュース",
+        "コーラ","ペプシ","サイダー","三ツ矢サイダー","カルピス","カルピスウォーター","ポカリ","アクエリアス","CCレモン","ファンタ",
+        "スプライト","リアルゴールド","レッドブル","モンスター","ビール","発泡酒","ハイボール","サワー","日本酒","焼酎",
+        "ワイン","ウイスキー","カクテル","スムージー","フラペチーノ","タピオカ","タピオカミルクティー","ヨーグルトドリンク","豆乳","杏仁豆腐ドリンク",
+        "アイスカフェラテ","ホットコーヒー","アイスコーヒー","抹茶ラテ","ほうじ茶ラテ","チャイ","チャイラテ","ココア","ホットココア","ミルクココア",
+        "野菜ジュース","トマトジュース","人参ジュース","青汁","プロテイン","エナジードリンク","スポーツドリンク","イオン飲料","経口補水液","ルイボスティー",
+        "ハーブティー","カモミールティー","ペパーミントティー","レモンティー","ピーチティー","アップルティー","マンゴージュース","グレープフルーツジュース","野菜生活","アクエリアスゼロ"
+    },
+    ["色"] = {
+        "赤","青","黄","緑","紫","オレンジ","ピンク","茶色","黒","白",
+        "灰色","グレー","水色","藍色","紺","ネイビー","ベージュ","クリーム","ゴールド","シルバー",
+        "ブロンズ","マゼンタ","シアン","ライム","オリーブ","マルーン","ターコイズ","アクア","ラベンダー","ホットピンク",
+        "スカーレット","朱色","茜色","ターコイズブルー","エメラルドグリーン","ロイヤルブルー","ネイビーブルー","スカイブルー","ライトブルー","ダークブルー",
+        "インディゴ","バイオレット","パープル","ピンクベージュ","コーラルピンク","サーモンピンク","ローズ","フューシャ","ボルドー","ワインレッド",
+        "クリムゾン","山吹色","空色","オレンジ色","緑色","紫色","茶色","灰色","金色","銀色"
+    },
+    ["学校生活"] = {
+        "教室","黒板","チョーク","机","椅子","教科書","ノート","鉛筆","消しゴム","定規",
+        "コンパス","分度器","色鉛筆","クレヨン","水彩","音楽室","理科室","家庭科室","体育館","校庭",
+        "プール","図書館","保健室","職員室","校長室","玄関","下駄箱","ロッカー","トイレ","洗面所",
+        "給食","弁当","掃除","当番","宿題","テスト","中間テスト","期末テスト","実力テスト","模試",
+        "部活","サッカー部","野球部","バスケ部","テニス部","吹奏楽部","合唱部","美術部","科学部","パソコン部",
+        "文化祭","体育祭","合唱コンクール","修学旅行","遠足","始業式","終業式","入学式","卒業式","朝の会",
+        "帰りの会","ホームルーム","SHR","LHR","学年集会","全校集会","避難訓練","防犯訓練","交通安全教室","給食当番",
+        "日直","委員長","副委員長","書記","会計","係","掃除当番","黒板当番","連絡帳","出席番号",
+        "クラス","学年","担任","副担任","教科担当","校長","教頭","養護教諭","事務員","用務員"
+    },
+    ["祭り"] = {
+        "花火大会","盆踊り","夏祭り","秋祭り","春祭り","初詣","お祭り","屋台","焼きそば","たこ焼き",
+        "りんご飴","わたあめ","チョコバナナ","ベビーカステラ","イカ焼き","金魚すくい","ヨーヨー釣り","射的","輪投げ","福引き",
+        "神輿","山車","太鼓","笛","踊り","浴衣","甚平","提灯","灯籠","盆提灯",
+        "七夕","お盆","お正月","節分","ひな祭り","こどもの日","七夕祭り","灯籠流し","花火","打ち上げ花火",
+        "おみこし","山車巡行","太鼓台","だんじり","阿波踊り","よさこい","ソーラン節","炭坑節","東京音頭","北海盆唄",
+        "屋台村","縁日","夜店","射的屋","金魚すくい屋","わたあめ屋","たこ焼き屋","焼きそば屋","りんご飴屋","チョコバナナ屋",
+        "盆踊り大会","スターマイン","ナイアガラ","連発花火","手持ち花火","線香花火","ロケット花火","噴出花火","仕掛け花火","花火師"
+    }
+}
+
+local ThemeAliases = {
+    ["動物"]="動物",["いきもの"]="動物",["アニマル"]="動物",
+    ["食べ物"]="食べ物",["たべもの"]="食べ物",["フード"]="食べ物",["料理"]="食べ物",
+    ["アニメ"]="アニメ",["アニソン"]="アニメ",
+    ["国"]="国",["国家"]="国",["国名"]="国",
+    ["チェーンストア"]="チェーンストア",["コンビニ"]="チェーンストア",["店舗"]="チェーンストア",["店"]="チェーンストア",
+    ["流行語"]="流行語",["ネット用語"]="流行語",["スラング"]="流行語",["流行"]="流行語",
+    ["ゲーム"]="ゲーム",["テレビゲーム"]="ゲーム",["スマホゲーム"]="ゲーム",
+    ["飲み物"]="飲み物",["ドリンク"]="飲み物",["飲料"]="飲み物",
+    ["色"]="色",["カラー"]="色",
+    ["学校生活"]="学校生活",["学校"]="学校生活",["学園"]="学校生活",
+    ["祭り"]="祭り",["お祭り"]="祭り",["フェスティバル"]="祭り",
+}
+
+local Flags = {
+    AutoAnswer = false,
+    FastAnswer = false,
+    AutoDelay = 0.7,
+    OnlyMyTurn = true,
+    AvoidUsed = true,
+    RememberEnemy = true,
+    RandomPick = true,
+    AutoMatch = false,
+    AutoTheme = false,
+    UseGameWordList = true,
+    UseSubmitWord = true,
+    Debug = true,
+}
+
+local UsedWords = {}
+local EnemyWords = {}
+local CurrentTheme = nil
+local LastSubmitted = ""
+local AnswerCount = 0
+local LastAnswerTime = 0
+local findAnswerTextBox
+
+-- ゲーム内 WordList / SubmitWord
+local GameWordList = nil
+local SubmitWordRemote = nil
+local SubmitWordFunc = nil
+
+local function deepMergeWords(dest, src)
+    if type(src) ~= "table" then return end
+    -- 形式A: { "犬", "猫", ... }
+    local isArray = true
+    for k, v in pairs(src) do
+        if type(k) ~= "number" then isArray = false break end
+    end
+    if isArray then
+        for _, w in ipairs(src) do
+            if type(w) == "string" and #w > 0 then
+                -- テーマ不明の場合は全テーマに足さない。別テーブルへ
+            end
+        end
+        return
+    end
+    -- 形式B: { ["動物"] = {"犬","猫"}, ... }
+    for theme, list in pairs(src) do
+        if type(list) == "table" then
+            local key = ThemeAliases[tostring(theme)] or tostring(theme)
+            if not WordLists[key] then WordLists[key] = {} end
+            local exist = {}
+            for _, w in ipairs(WordLists[key]) do exist[w] = true end
+            for _, w in ipairs(list) do
+                if type(w) == "string" and not exist[w] then
+                    table.insert(WordLists[key], w)
+                    exist[w] = true
+                end
+            end
+        elseif type(list) == "string" then
+            -- スキップ
+        end
+    end
+end
+
+local function findGameWordListAndSubmit()
+    -- WordList を探す
+    local candidates = {}
+    for _, obj in pairs(ReplicatedStorage:GetDescendants()) do
+        local n = string.lower(obj.Name)
+        if obj:IsA("ModuleScript") and (n:find("wordlist") or n:find("word_list") or n == "words" or n:find("themes") or n:find("odai")) then
+            local ok, mod = pcall(require, obj)
+            if ok and type(mod) == "table" then
+                table.insert(candidates, {obj = obj, mod = mod, name = obj:GetFullName()})
+            end
+        end
+    end
+    -- 名前が完全一致 WordList 優先
+    for _, c in ipairs(candidates) do
+        if string.lower(c.obj.Name) == "wordlist" then
+            GameWordList = c.mod
+            deepMergeWords(WordLists, c.mod)
+            print("[テーマバトル] ゲームWordListを読み込み:", c.name)
+            break
+        end
+    end
+    if not GameWordList and #candidates > 0 then
+        GameWordList = candidates[1].mod
+        deepMergeWords(WordLists, candidates[1].mod)
+        print("[テーマバトル] WordList候補を読み込み:", candidates[1].name)
+    end
+
+    -- getgc からも WordList っぽいテーブルを探す
+    if getgc and not GameWordList then
+        for _, obj in pairs(getgc(true)) do
+            if type(obj) == "table" then
+                local hasTheme = false
+                for k, v in pairs(obj) do
+                    if type(k) == "string" and type(v) == "table" and (ThemeAliases[k] or WordLists[k]) then
+                        hasTheme = true
+                        break
+                    end
+                end
+                if hasTheme then
+                    GameWordList = obj
+                    deepMergeWords(WordLists, obj)
+                    print("[テーマバトル] getgcからWordListらしきテーブルを取得")
+                    break
+                end
+            end
+        end
+    end
+
+    -- SubmitWord を探す
+    for _, obj in pairs(ReplicatedStorage:GetDescendants()) do
+        local n = string.lower(obj.Name)
+        if (obj:IsA("RemoteEvent") or obj:IsA("RemoteFunction")) and (n == "submitword" or n:find("submitword") or n:find("submit_word") or n:find("sendword") or n:find("answerword")) then
+            SubmitWordRemote = obj
+            print("[テーマバトル] SubmitWord発見:", obj:GetFullName(), obj.ClassName)
+            break
+        end
+    end
+    -- 名前に submit と word が両方あるもの
+    if not SubmitWordRemote then
+        for _, obj in pairs(ReplicatedStorage:GetDescendants()) do
+            if obj:IsA("RemoteEvent") or obj:IsA("RemoteFunction") then
+                local n = string.lower(obj.Name)
+                if n:find("submit") and n:find("word") then
+                    SubmitWordRemote = obj
+                    print("[テーマバトル] SubmitWord候補:", obj:GetFullName())
+                    break
+                end
+            end
+        end
+    end
+end
+
+task.spawn(function()
+    task.wait(1)
+    pcall(findGameWordListAndSubmit)
+end)
+
+local Window = Library:CreateWindow({
+    Title = "テーマバトル 日本語",
+    Footer = "Koya Douhu V1 | Auto + Match",
+    ToggleKeybind = Enum.KeyCode.RightControl,
+    Center = true,
+    AutoShow = true,
+    Size = UDim2.fromOffset(580, 520),
+})
+
+local MainTab = Window:AddTab("Auto Answer", "zap")
+local MatchTab = Window:AddTab("オート試合", "users")
+local WordsTab = Window:AddTab("単語", "list")
+local SettingsTab = Window:AddTab("設定", "settings")
+local UITab = Window:AddTab("UI", "paintbrush")
+
+local ControlGroup = MainTab:AddLeftGroupbox("回答コントロール")
+
+ControlGroup:AddToggle("AutoAnswer", {
+    Text = "自動回答 ON/OFF",
+    Default = false,
+    Callback = function(v)
+        Flags.AutoAnswer = v
+        Library:Notify(v and "自動回答 ON" or "自動回答 OFF", 2)
+    end
+})
+
+ControlGroup:AddToggle("OnlyMyTurn", {
+    Text = "自分の番だけ回答（相手ターンはしない）",
+    Default = true,
+    Callback = function(v) Flags.OnlyMyTurn = v end
+})
+
+ControlGroup:AddToggle("FastAnswer", {
+    Text = "高速回答モード",
+    Default = false,
+    Callback = function(v)
+        Flags.FastAnswer = v
+        if v then Flags.AutoDelay = 0.12 else Flags.AutoDelay = 0.7 end
+        Library:Notify(v and "高速回答 ON" or "通常速度", 2)
+    end
+})
+
+ControlGroup:AddToggle("AvoidUsed", {
+    Text = "使用済み単語を避ける",
+    Default = true,
+    Callback = function(v) Flags.AvoidUsed = v end
+})
+
+ControlGroup:AddToggle("RememberEnemy", {
+    Text = "相手の単語も記憶する",
+    Default = true,
+    Callback = function(v) Flags.RememberEnemy = v end
+})
+
+ControlGroup:AddToggle("RandomPick", {
+    Text = "ランダムに選ぶ",
+    Default = true,
+    Callback = function(v) Flags.RandomPick = v end
+})
+
+ControlGroup:AddSlider("AutoDelay", {
+    Text = "回答ディレイ (秒)",
+    Default = 0.7,
+    Min = 0.05,
+    Max = 2.0,
+    Rounding = 2,
+    Callback = function(v)
+        if not Flags.FastAnswer then Flags.AutoDelay = v end
+    end
+})
+
+local StatusGroup = MainTab:AddRightGroupbox("ステータス")
+local ThemeLabel = StatusGroup:AddLabel("現在のお題: 未検出")
+local UsedLabel = StatusGroup:AddLabel("使用済み: 0語")
+local CountLabel = StatusGroup:AddLabel("回答数: 0")
+local StatusLabel = StatusGroup:AddLabel("状態: 待機中")
+local TurnLabel = StatusGroup:AddLabel("ターン: -")
+
+StatusGroup:AddButton("今すぐ回答する", function()
+    tryAutoAnswer(true)
+end)
+
+StatusGroup:AddButton("使用済みリセット", function()
+    UsedWords = {}
+    AnswerCount = 0
+    updateUsedLabel()
+    Library:Notify("使用済みをリセット", 2)
+end)
+
+StatusGroup:AddButton("お題を再検出", function()
+    local t = detectTheme()
+    Library:Notify(t and ("お題: "..t) or "検出失敗", 2)
+end)
+
+local MatchGroup = MatchTab:AddLeftGroupbox("オート試合")
+MatchGroup:AddToggle("AutoMatch", {
+    Text = "オート試合（着席→開始）",
+    Default = false,
+    Callback = function(v)
+        Flags.AutoMatch = v
+        Library:Notify(v and "オート試合 ON" or "OFF", 2)
+    end
+})
+MatchGroup:AddToggle("AutoTheme", {
+    Text = "お題を自動で押す",
+    Default = false,
+    Callback = function(v) Flags.AutoTheme = v end
+})
+MatchGroup:AddButton("今すぐ席に座る", function() sitOnEmptyOrOccupiedSeat() end)
+MatchGroup:AddButton("試合開始を押す", function() pressStartButton() end)
+MatchGroup:AddButton("お題ボタンを押す", function() pressThemeButton() end)
+
+local MatchInfo = MatchTab:AddRightGroupbox("説明")
+MatchInfo:AddLabel("・1人でも座っている席付近に座る")
+MatchInfo:AddLabel("・空席でも座る")
+MatchInfo:AddLabel("・開始ボタンを自動で押す")
+MatchInfo:AddLabel("・お題選択も自動で押す")
+
+local ListGroup = WordsTab:AddLeftGroupbox("カテゴリ別単語数")
+for theme, list in pairs(WordLists) do
+    ListGroup:AddLabel(theme .. " : " .. #list .. "語")
+end
+
+local CustomGroup = WordsTab:AddRightGroupbox("カスタム追加")
+local customTheme, customWord = "動物", ""
+CustomGroup:AddDropdown("CustomTheme", {
+    Text = "追加先",
+    Values = {"動物","食べ物","アニメ","国","チェーンストア","流行語","ゲーム","飲み物","色","学校生活","祭り"},
+    Default = 1,
+    Callback = function(v) customTheme = v end
+})
+CustomGroup:AddInput("CustomWord", {
+    Text = "単語",
+    Default = "",
+    Finished = true,
+    Callback = function(v) customWord = v end
+})
+CustomGroup:AddButton("追加", function()
+    if customWord ~= "" and WordLists[customTheme] then
+        table.insert(WordLists[customTheme], customWord)
+        Library:Notify("追加: "..customWord, 2)
+    end
+end)
+
+local MiscGroup = SettingsTab:AddLeftGroupbox("その他")
+MiscGroup:AddToggle("Debug", {
+    Text = "デバッグ (F9)",
+    Default = true,
+    Callback = function(v) Flags.Debug = v end
+})
+MiscGroup:AddLabel("PlaceId: 139995427308247")
+MiscGroup:AddLabel("RightCtrl でUI開閉")
+
+ThemeManager:SetLibrary(Library)
+SaveManager:SetLibrary(Library)
+SaveManager:IgnoreThemeSettings()
+ThemeManager:SetFolder("ThemeBattleJP")
+SaveManager:SetFolder("ThemeBattleJP/configs")
+SaveManager:BuildConfigSection(UITab)
+ThemeManager:ApplyToTab(UITab)
+
+local function debugPrint(...)
+    if Flags.Debug then print("[テーマバトル]", ...) end
+end
+
+local function countUsed()
+    local n = 0
+    for _ in pairs(UsedWords) do n = n + 1 end
+    return n
+end
+
+function updateUsedLabel()
+    UsedLabel:SetText("使用済み: " .. countUsed() .. "語")
+    CountLabel:SetText("回答数: " .. AnswerCount)
+end
+
+local function normalizeTheme(text)
+    if not text or text == "" then return nil end
+    text = string.gsub(text, "%s+", "")
+    text = string.gsub(text, "お題[:：]?", "")
+    text = string.gsub(text, "テーマ[:：]?", "")
+    text = string.gsub(text, "【", "")
+    text = string.gsub(text, "】", "")
+    for key, val in pairs(ThemeAliases) do
+        if string.find(text, key) then return val end
+    end
+    for theme, _ in pairs(WordLists) do
+        if string.find(text, theme) then return theme end
+    end
+    return nil
+end
+
+function detectTheme()
+    local candidates = {}
+    for _, gui in pairs(PlayerGui:GetDescendants()) do
+        if gui:IsA("TextLabel") or gui:IsA("TextButton") or gui:IsA("TextBox") then
+            local text = gui.Text or ""
+            if #text > 1 and #text < 40 then
+                local found = normalizeTheme(text)
+                if found then table.insert(candidates, {theme = found, text = text}) end
+            end
+        end
+    end
+    if #candidates > 0 then
+        table.sort(candidates, function(a,b) return #a.text < #b.text end)
+        local best = candidates[1]
+        CurrentTheme = best.theme
+        ThemeLabel:SetText("現在のお題: " .. best.theme)
+        debugPrint("お題:", best.theme, "←", best.text)
+        return best.theme
+    end
+    return CurrentTheme
+end
+
+findAnswerTextBox = function()
+    for _, gui in pairs(PlayerGui:GetDescendants()) do
+        if gui:IsA("TextBox") then
+            local ph = tostring(gui.PlaceholderText or "")
+            local nm = string.lower(tostring(gui.Name or ""))
+            if string.find(ph, "回答はここに入力") or string.find(ph, "ここに入力") or string.find(ph, "回答を入力")
+                or string.find(nm, "answer") or string.find(nm, "input") or string.find(nm, "word") or string.find(nm, "kotae") then
+                return gui
+            end
+        end
+    end
+    for _, gui in pairs(PlayerGui:GetDescendants()) do
+        if gui:IsA("TextLabel") or gui:IsA("TextButton") then
+            local t = tostring(gui.Text or "")
+            if string.find(t, "回答はここに入力") or string.find(t, "ここに入力") then
+                local p = gui.Parent
+                if p then
+                    for _, c in pairs(p:GetDescendants()) do
+                        if c:IsA("TextBox") then return c end
+                    end
+                end
+            end
+        end
+    end
+    for _, gui in pairs(PlayerGui:GetDescendants()) do
+        if gui:IsA("TextBox") and gui.Visible and gui.AbsoluteSize.X > 100 then return gui end
+    end
+    return nil
+end
+
+local function isMyTurnStrict()
+    local myTurnSignals = 0
+    local enemyTurnSignals = 0
+
+    for _, gui in pairs(PlayerGui:GetDescendants()) do
+        if gui:IsA("TextLabel") or gui:IsA("TextButton") then
+            local t = tostring(gui.Text or "")
+            local lower = string.lower(t)
+
+            if string.find(t, "あなたの番") or string.find(t, "君の番") or string.find(t, "入力して")
+                or string.find(t, "答えて") or string.find(t, "回答して") or string.find(lower, "your turn") then
+                myTurnSignals = myTurnSignals + 1
+            end
+            if string.find(t, LocalPlayer.Name) and (string.find(t, "番") or string.find(t, "ターン")) then
+                myTurnSignals = myTurnSignals + 1
+            end
+
+            if string.find(t, "相手の番") or string.find(t, "待機") or string.find(t, "待って")
+                or string.find(lower, "opponent") or string.find(lower, "waiting") then
+                enemyTurnSignals = enemyTurnSignals + 1
+            end
+            for _, plr in pairs(Players:GetPlayers()) do
+                if plr ~= LocalPlayer and string.find(t, plr.Name) and (string.find(t, "番") or string.find(t, "ターン")) then
+                    enemyTurnSignals = enemyTurnSignals + 1
+                end
+            end
+        end
+    end
+
+    local box = findAnswerTextBox()
+    local boxUsable = false
+    if box then
+        local parentOk = true
+        local p = box.Parent
+        local d = 0
+        while p and d < 5 do
+            if p:IsA("GuiObject") and not p.Visible then parentOk = false break end
+            p = p.Parent
+            d = d + 1
+        end
+        boxUsable = box.Visible and box.TextEditable ~= false and parentOk
+        if boxUsable then myTurnSignals = myTurnSignals + 2 end
+    end
+
+    debugPrint("ターン my:", myTurnSignals, "enemy:", enemyTurnSignals, "box:", tostring(boxUsable))
+
+    if enemyTurnSignals > myTurnSignals then
+        TurnLabel:SetText("ターン: 相手")
+        return false
+    end
+    if myTurnSignals > 0 or boxUsable then
+        TurnLabel:SetText("ターン: 自分")
+        return true
+    end
+    TurnLabel:SetText("ターン: 不明")
+    return false
+end
+
+local function getAvailableWords(theme)
+    local list = WordLists[theme]
+    if not list then return {} end
+    local available = {}
+    for _, word in ipairs(list) do
+        if not Flags.AvoidUsed or not UsedWords[word] then
+            table.insert(available, word)
+        end
+    end
+    return available
+end
+
+local function pickWord(theme)
+    local available = getAvailableWords(theme)
+    if #available == 0 and Flags.AvoidUsed then
+        local list = WordLists[theme]
+        if list then for _, w in ipairs(list) do UsedWords[w] = nil end end
+        available = getAvailableWords(theme)
+        updateUsedLabel()
+    end
+    if #available == 0 then return nil end
+    if Flags.RandomPick then return available[math.random(1, #available)] end
+    return available[1]
+end
+
+local function findSubmitButton()
+    local keys = {"送信","決定","回答","OK","Submit","確定","出す"}
+    for _, gui in pairs(PlayerGui:GetDescendants()) do
+        if gui:IsA("TextButton") or gui:IsA("ImageButton") then
+            local t = tostring(gui.Text or "")
+            local n = string.lower(tostring(gui.Name or ""))
+            for _, k in ipairs(keys) do
+                if string.find(t, k) or string.find(n, string.lower(k)) then return gui end
+            end
+        end
+    end
+    return nil
+end
+
+local function submitAnswer(word)
+    if not word or word == "" then return false end
+    if tick() - LastAnswerTime < 0.35 then return false end
+
+    local submitted = false
+
+    -- 1. ゲームの SubmitWord を最優先
+    if Flags.UseSubmitWord and SubmitWordRemote then
+        local ok = pcall(function()
+            if SubmitWordRemote:IsA("RemoteEvent") then
+                SubmitWordRemote:FireServer(word)
+            elseif SubmitWordRemote:IsA("RemoteFunction") then
+                SubmitWordRemote:InvokeServer(word)
+            end
+        end)
+        if ok then
+            submitted = true
+            debugPrint("SubmitWordで送信:", word, SubmitWordRemote:GetFullName())
+        end
+    end
+
+    -- 2. 名前に SubmitWord が付くRemoteを再検索して送信
+    if not submitted and Flags.UseSubmitWord then
+        pcall(function()
+            for _, r in pairs(ReplicatedStorage:GetDescendants()) do
+                if r:IsA("RemoteEvent") or r:IsA("RemoteFunction") then
+                    local n = string.lower(r.Name)
+                    if n == "submitword" or n:find("submitword") or (n:find("submit") and n:find("word")) then
+                        if r:IsA("RemoteEvent") then
+                            r:FireServer(word)
+                        else
+                            r:InvokeServer(word)
+                        end
+                        SubmitWordRemote = r
+                        submitted = true
+                        debugPrint("SubmitWord再発見して送信:", r:GetFullName())
+                    end
+                end
+            end
+        end)
+    end
+
+    -- 3. TextBox入力（バックアップ）
+    local box = findAnswerTextBox()
+    if box then
+        pcall(function()
+            box:CaptureFocus()
+            task.wait(Flags.FastAnswer and 0.02 or 0.06)
+            box.Text = ""
+            task.wait(Flags.FastAnswer and 0.015 or 0.03)
+            box.Text = word
+            task.wait(Flags.FastAnswer and 0.04 or 0.09)
+
+            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Return, false, game)
+            task.wait(0.025)
+            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Return, false, game)
+            task.wait(0.03)
+            pcall(function() firesignal(box.FocusLost, true) end)
+
+            local btn = findSubmitButton()
+            if btn then
+                pcall(function()
+                    firesignal(btn.MouseButton1Click)
+                    firesignal(btn.Activated)
+                end)
+            end
+            box:ReleaseFocus()
+            submitted = true
+        end)
+    end
+
+    -- 4. その他 answer 系 Remote
+    pcall(function()
+        for _, r in pairs(ReplicatedStorage:GetDescendants()) do
+            if r:IsA("RemoteEvent") then
+                local n = string.lower(r.Name)
+                if (n:find("answer") or n:find("submit") or n:find("word") or n:find("input") or n:find("kotae") or n:find("guess"))
+                    and not n:find("chat") and not n:find("say") and r ~= SubmitWordRemote then
+                    pcall(function() r:FireServer(word) end)
+                end
+            end
+        end
+    end)
+
+    if not submitted and not box then
+        StatusLabel:SetText("状態: 送信手段なし")
+        return false
+    end
+
+    UsedWords[word] = true
+    LastSubmitted = word
+    LastAnswerTime = tick()
+    AnswerCount = AnswerCount + 1
+    updateUsedLabel()
+    StatusLabel:SetText("状態: 回答 → " .. word)
+    debugPrint("回答:", word)
+    Library:Notify("回答: " .. word, 1.1)
+    return true
+end
+
+function tryAutoAnswer(force)
+    if not Flags.AutoAnswer and not force then return end
+    if tick() - LastAnswerTime < (Flags.FastAnswer and 0.3 or Flags.AutoDelay + 0.25) and not force then return end
+
+    local theme = detectTheme() or CurrentTheme
+    if not theme then
+        StatusLabel:SetText("状態: お題未検出")
+        return
+    end
+
+    if Flags.OnlyMyTurn and not force then
+        if not isMyTurnStrict() then
+            StatusLabel:SetText("状態: 相手のターン（待機）")
+            return
+        end
+    end
+
+    local word = pickWord(theme)
+    if not word then
+        StatusLabel:SetText("状態: 単語なし")
+        return
+    end
+
+    if Flags.AvoidUsed then
+        UsedWords[word] = true
+        updateUsedLabel()
+    end
+
+    StatusLabel:SetText("状態: 回答中 → " .. word)
+    task.wait(Flags.FastAnswer and 0.06 or Flags.AutoDelay)
+    submitAnswer(word)
+end
+
+function sitOnEmptyOrOccupiedSeat()
+    local seats = {}
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Seat") or obj:IsA("VehicleSeat") then
+            table.insert(seats, obj)
+        end
+    end
+
+    local occupiedSeat, emptySeat = nil, nil
+    for _, seat in ipairs(seats) do
+        if seat.Occupant and seat.Occupant.Parent ~= Character then
+            occupiedSeat = seat
+        elseif not seat.Occupant then
+            emptySeat = seat
+        end
+    end
+
+    local target = emptySeat or occupiedSeat
+    if not target then
+        for _, pp in pairs(workspace:GetDescendants()) do
+            if pp:IsA("ProximityPrompt") then
+                local n = string.lower(pp.Name .. (pp.ActionText or "") .. (pp.ObjectText or ""))
+                if n:find("座") or n:find("sit") or n:find("chair") or n:find("席") then
+                    if Root then
+                        Root.CFrame = pp.Parent:IsA("BasePart") and pp.Parent.CFrame or Root.CFrame
+                        task.wait(0.2)
+                        fireproximityprompt(pp)
+                        Library:Notify("席Prompt起動", 2)
+                        return true
+                    end
+                end
+            end
+        end
+        Library:Notify("席が見つかりません", 2)
+        return false
+    end
+
+    if Root then
+        Root.CFrame = target.CFrame + Vector3.new(0, 3, 0)
+        task.wait(0.25)
+        pcall(function() target:Sit(Humanoid) end)
+        task.wait(0.3)
+        for _, pp in pairs(target:GetDescendants()) do
+            if pp:IsA("ProximityPrompt") then fireproximityprompt(pp) end
+        end
+        Library:Notify("席に座りました", 2)
+        return true
+    end
+    return false
+end
+
+function pressStartButton()
+    local keys = {"開始","スタート","スタートする","試合開始","ゲーム開始","Start","始める","はじめる","準備完了","Ready"}
+    for _, gui in pairs(PlayerGui:GetDescendants()) do
+        if gui:IsA("TextButton") or gui:IsA("ImageButton") then
+            local t = tostring(gui.Text or "")
+            local n = string.lower(tostring(gui.Name or ""))
+            for _, k in ipairs(keys) do
+                if string.find(t, k) or string.find(n, string.lower(k)) then
+                    pcall(function()
+                        firesignal(gui.MouseButton1Click)
+                        firesignal(gui.Activated)
+                    end)
+                    pcall(function()
+                        local pos = gui.AbsolutePosition + gui.AbsoluteSize/2
+                        VirtualInputManager:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
+                        task.wait(0.03)
+                        VirtualInputManager:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
+                    end)
+                    Library:Notify("開始ボタン: "..t, 2)
+                    return true
+                end
+            end
+        end
+    end
+    pcall(function()
+        for _, r in pairs(ReplicatedStorage:GetDescendants()) do
+            if r:IsA("RemoteEvent") then
+                local n = string.lower(r.Name)
+                if n:find("start") or n:find("begin") or n:find("ready") or n:find("kaishi") then
+                    pcall(function() r:FireServer() end)
+                end
+            end
+        end
+    end)
+    return false
+end
+
+function pressThemeButton()
+    local keys = {"お題","テーマ","お題を選ぶ","テーマ選択","Theme","お題変更","ランダムお題"}
+    for _, gui in pairs(PlayerGui:GetDescendants()) do
+        if gui:IsA("TextButton") or gui:IsA("ImageButton") then
+            local t = tostring(gui.Text or "")
+            local n = string.lower(tostring(gui.Name or ""))
+            for _, k in ipairs(keys) do
+                if string.find(t, k) or string.find(n, string.lower(k)) then
+                    pcall(function()
+                        firesignal(gui.MouseButton1Click)
+                        firesignal(gui.Activated)
+                    end)
+                    Library:Notify("お題ボタン: "..t, 2)
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+task.spawn(function()
+    while task.wait(Flags.FastAnswer and 0.3 or 0.8) do
+        if Flags.AutoAnswer then pcall(tryAutoAnswer) end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(2.5) do
+        if Flags.AutoMatch then
+            pcall(function()
+                if Humanoid and Humanoid.SeatPart == nil then
+                    sitOnEmptyOrOccupiedSeat()
+                    task.wait(1)
+                end
+                pressStartButton()
+            end)
+        end
+        if Flags.AutoTheme then pcall(pressThemeButton) end
+    end
+end)
+
+task.spawn(function()
+    local last = nil
+    while task.wait(1.5) do
+        local t = detectTheme()
+        if t and t ~= last then
+            last = t
+            CurrentTheme = t
+            ThemeLabel:SetText("現在のお題: " .. t)
+        end
+    end
+end)
+
+-- 相手の単語を記憶（UIに出た単語を UsedWords に追加）
+local seenEnemyTexts = {}
+local function rememberEnemyWord(word)
+    if not word or word == "" then return end
+    word = string.gsub(word, "%s+", "")
+    if #word < 1 or #word > 30 then return end
+    if word == LastSubmitted then return end
+    if UsedWords[word] then return end
+    -- お題名自体は除外
+    if ThemeAliases[word] or WordLists[word] then return end
+
+    UsedWords[word] = true
+    EnemyWords[word] = true
+    updateUsedLabel()
+    debugPrint("相手の単語を記憶:", word)
+end
+
+task.spawn(function()
+    while task.wait(0.6) do
+        if Flags.RememberEnemy then
+            pcall(function()
+                for _, gui in pairs(PlayerGui:GetDescendants()) do
+                    if gui:IsA("TextLabel") or gui:IsA("TextButton") then
+                        local t = tostring(gui.Text or "")
+                        if #t >= 1 and #t <= 25 and not seenEnemyTexts[t] then
+                            local pure = string.gsub(t, "^.-[:：]%s*", "")
+                            pure = string.gsub(pure, "%s+", "")
+                            for _, plr in pairs(Players:GetPlayers()) do
+                                pure = string.gsub(pure, plr.Name, "")
+                            end
+                            pure = string.gsub(pure, "^[%s%-%>→]+", "")
+                            pure = string.gsub(pure, "[%s%-%>→]+$", "")
+
+                            if #pure >= 1 and #pure <= 20 and pure ~= LastSubmitted then
+                                local inList = false
+                                for _, list in pairs(WordLists) do
+                                    for _, w in ipairs(list) do
+                                        if w == pure then inList = true break end
+                                    end
+                                    if inList then break end
+                                end
+                                if inList or (#pure <= 18) then
+                                    seenEnemyTexts[t] = true
+                                    rememberEnemyWord(pure)
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- 使用済み判定に相手の単語も含める（既に UsedWords に入れているので pickWord で除外される）
+
+Library:Notify("テーマバトル Auto Answer 読み込み完了", 3)
+Library:Notify("WordList / SubmitWord 対応 + 相手単語記憶", 2)
+debugPrint("起動完了")
