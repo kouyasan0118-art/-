@@ -1,0 +1,47 @@
+-- ===================== Key System (Obsidian + Pastefy) =====================
+local RESONANCE_KEY_URL = (getgenv and getgenv().KoyaDouhuKeyUrl) or "https://pastefy.app/KoyaDouhuKeysPrivate/raw"
+local RESONANCE_OWNER_NAMES = { ["kouyadouhu_8"] = true }
+local RESONANCE_MIN_KEY_LEN = 8
+local RESONANCE_MAX_KEY_LEN = 200
+-- 正式キー（スペース有無どちらでも可）
+local RESONANCE_MASTER_KEY = "Kouyasan2014118HELLOUnlockKEYsDont modify it okay"
+
+local function isResonanceOwner()
+    local n = tostring(localPlayer.Name or "")
+    if RESONANCE_OWNER_NAMES[n] or n == "kouyadouhu_8" then
+        return true
+    end
+    return false
+end
+
+local function normalizeKey(k)
+    k = tostring(k or "")
+    k = k:gsub("^%s+", ""):gsub("%s+$", "")
+    return k
+end
+
+local function keyFingerprint(k)
+    return string.lower((normalizeKey(k):gsub("%s+", "")))
+end
+
+-- ... hash / fetchValidKeys / saveKeyLocal / loadSavedKey / validateKey ...
+
+local function runKeySystemObsidian()
+    -- オーナー名ならスキップ
+    -- 保存キーがあれば検証してスキップ
+    -- ダメなら Obsidian のダイアログでキー入力を要求
+    -- 認証失敗時は lib:Unload() して return
+end
+
+do
+    local keyOk, keyResult = pcall(runKeySystemObsidian)
+    if not keyOk then
+        warn("[Koya Douhu Key] error:", keyResult)
+    elseif keyResult == false then
+        pcall(function()
+            lib:Unload()
+        end)
+        return
+    end
+end
+-- ===================== /Key System Obsidian =====================
